@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Book Tickets - {{ movie.title }}</title>
+    <style>
+        body { font-family: sans-serif; background: #1a1a1a; color: #fff; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: #2d2d2d; padding: 30px; border-radius: 15px; }
+        .theater-card { border: 2px solid #444; padding: 15px; margin: 10px 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: 0.3s; }
+        .theater-card:hover { border-color: #f39c12; }
+        
+        .seat-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 15px; background: #333; padding: 10px; border-radius: 10px; }
+        .seat { padding: 8px; background: #28a745; text-align: center; border-radius: 4px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .seat.selected { background: #007bff; }
+        .booked { padding: 8px; background: #dc3545; text-align: center; border-radius: 4px; cursor: not-allowed; font-size: 12px; }
+        
+        .theater-section { display: none; margin-top: 20px; }
+        .btn { width: 100%; padding: 15px; background: #f39c12; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        .btn:disabled { background: #555; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Book tickets for {{ movie.title }}</h2>
+        <form method="POST">
+            {% csrf_token %}
+            <h3>1. Choose your Theater</h3>
+            
+            {% for data in theater_data %}
+                <div class="theater-card" onclick="document.getElementById('radio_{{ data.theater.id }}').checked=true; showSeats('{{ data.theater.id }}')">
+                    <div>
+                        <input type="radio" id="radio_{{ data.theater.id }}" name="theater" value="{{ data.theater.id }}" required>
+                        <strong>{{ data.theater.name }}</strong>
+                    </div>
+                    <span style="color:#f39c12;">Price: {{ movie.price }} Rs</span>
+                </div>
+
+                <div id="seats_{{ data.theater.id }}" class="theater-section">
+                    <div class="seat-grid">
+                        {% for seat_num in data.all_seat_numbers %}
+                            {% if seat_num in data.available_seats %}
+                                <label class="seat">
+                                    <input type="checkbox" name="seats" value="{{ seat_num }}" style="display:none;"> {{ seat_num }}
+                                </label>
+                            {% else %}
+                                <div class="booked">X</div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            <h3 id="totalDisplay">Total Price: 0 Rs</h3>
+            <input type="hidden" id="ticketPrice" value="{{ movie.price }}">
+
+            <h3>2. Your Details</h3>
+            <input type="text" name="name" placeholder="Enter your name" style="width:100%; padding:10px; border-radius:5px; border:none;" required>
+            <button type="submit" class="btn" id="confirmBtn" disabled>Confirm Booking</button>
+        </form>
+    </div>
+
+    <script>
+        function showSeats(id) {
+            document.querySelectorAll('.theater-section').forEach(el => el.style.display = 'none');
+            document.getElementById('seats_' + id).style.display = 'block';
+
+            // Reset all selections when changing theater
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('.seat').forEach(s => s.classList.remove('selected'));
+            updateTotal();
+        }
+
+        function updateTotal() {
+            const price = parseInt(document.getElementById('ticketPrice').value);
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked');
+            const count = checkboxes.length;
+            
+            document.getElementById('totalDisplay').innerText = "Total Price: " + (count * price) + " Rs";
+            document.getElementById('confirmBtn').disabled = (count === 0);
+        }
+
+        document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', (e) => {
+                e.target.parentElement.classList.toggle('selected', e.target.checked);
+                updateTotal();
+            });
+        });
+    </script>
+</body>
+</html>
